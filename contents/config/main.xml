@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+
+  <group name="General">
+    <entry name="panelDisplayMode" type="String">
+      <label>Menu bar layout mode</label>
+      <default>both_windows</default>
+    </entry>
+    <entry name="bothWindowsScope" type="String">
+      <label>Model group source for 5-hour and weekly menu bar display</label>
+      <default>lowest</default>
+    </entry>
+    <entry name="showWindowLabels" type="Bool">
+      <label>Show 5h and W labels in menu bar</label>
+      <default>true</default>
+    </entry>
+    <entry name="panelPaddingLeft" type="Int">
+      <label>Outer spacing before widget in pixels</label>
+      <default>8</default>
+    </entry>
+    <entry name="panelPaddingRight" type="Int">
+      <label>Outer spacing after widget in pixels</label>
+      <default>8</default>
+    </entry>
+    <entry name="panelInnerPadding" type="Int">
+      <label>Inner horizontal padding inside the capsule in pixels</label>
+      <default>8</default>
+    </entry>
+    <entry name="showPanelIcon" type="Bool">
+      <label>Show AI icon in the menu bar</label>
+      <default>true</default>
+    </entry>
+    <entry name="iconStyle" type="String">
+      <label>AI icon visual style</label>
+      <default>sparkles_gradient</default>
+    </entry>
+    <entry name="panelIconSize" type="Int">
+      <label>Menu bar AI icon size in pixels</label>
+      <default>16</default>
+    </entry>
+    <entry name="showPanelPercent" type="Bool">
+      <label>Show percentage number in the menu bar</label>
+      <default>true</default>
+    </entry>
+    <entry name="showPanelProgressBar" type="Bool">
+      <label>Show progress indicator in the menu bar</label>
+      <default>true</default>
+    </entry>
+    <entry name="panelBarStyle" type="String">
+      <label>Menu bar progress indicator style</label>
+      <default>pill</default>
+    </entry>
+    <entry name="primaryMetric" type="String">
+      <label>Primary quota metric shown in the menu bar</label>
+      <default>lowest</default>
+    </entry>
+    <entry name="panelColorMode" type="String">
+      <label>Menu bar accent color behavior</label>
+      <default>semantic_low</default>
+    </entry>
+    <entry name="showPopoverBars" type="Bool">
+      <label>Show progress bars in the popover</label>
+      <default>true</default>
+    </entry>
+    <entry name="showPopoverNumbers" type="Bool">
+      <label>Show percentage numbers in the popover</label>
+      <default>true</default>
+    </entry>
+    <entry name="showFiveHour" type="Bool">
+      <label>Show 5-hour rolling limits</label>
+      <default>true</default>
+    </entry>
+    <entry name="showWeekly" type="Bool">
+      <label>Show weekly limits</label>
+      <default>true</default>
+    </entry>
+    <entry name="showResetTime" type="Bool">
+      <label>Show reset time and countdown</label>
+      <default>true</default>
+    </entry>
+    <entry name="resetTimeFormat" type="String">
+      <label>Reset time display format</label>
+      <default>relative</default>
+    </entry>
+    <entry name="showModelList" type="Bool">
+      <label>Show included model names under each group</label>
+      <default>true</default>
+    </entry>
+    <entry name="popoverWidth" type="Int">
+      <label>Popover width in pixels</label>
+      <default>320</default>
+    </entry>
+    <entry name="refreshIntervalMinutes" type="Int">
+      <label>Automatic refresh interval in minutes</label>
+      <default>5</default>
+    </entry>
+    <entry name="refreshOnOpen" type="Bool">
+      <label>Refresh automatically when opening the popover if stale</label>
+      <default>true</default>
+    </entry>
+    <entry name="warningThreshold" type="Int">
+      <label>Warning threshold percentage</label>
+      <default>25</default>
+    </entry>
+    <entry name="criticalThreshold" type="Int">
+      <label>Critical threshold percentage</label>
+      <default>10</default>
+    </entry>
+    <entry name="agyCommand" type="String">
+      <label>Antigravity CLI command or path</label>
+      <default>agy</default>
+    </entry>
+  </group>
+</kcfg>

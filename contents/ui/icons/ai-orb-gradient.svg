@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="orbRing" gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3">
+      <stop offset="0%" stop-color="#5AC8FA"/>
+      <stop offset="30%" stop-color="#6E7BF2"/>
+      <stop offset="62%" stop-color="#BF5AF2"/>
+      <stop offset="84%" stop-color="#FF375F"/>
+      <stop offset="100%" stop-color="#FF9F0A"/>
+    </linearGradient>
+    <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#BF5AF2" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#5AC8FA" stop-opacity="0.12"/>
+    </radialGradient>
+  </defs>
+  <circle cx="12" cy="12" r="9.2" fill="url(#orbGlow)" stroke="url(#orbRing)" stroke-width="2.2"/>
+  <path fill="#ffffff" d="M12 6.8C12.48 10.25 13.75 11.52 17.2 12C13.75 12.48 12.48 13.75 12 17.2C11.52 13.75 10.25 12.48 6.8 12C10.25 11.52 11.52 10.25 12 6.8Z"/>
+</svg>

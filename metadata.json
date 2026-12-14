@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "reaperg0d"
+      }
+    ],
+    "Category": "System Information",
+    "Description": "macOS Tahoe-styled panel widget for tracking Antigravity AI agent quota usage",
+    "Icon": "view-statistics",
+    "Id": "com.reaperg0d.aiquota",
+    "License": "GPL-3.0-or-later",
+    "Name": "AI Quota",
+    "Version": "1.0.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.6"
+}
