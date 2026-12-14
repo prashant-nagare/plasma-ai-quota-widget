@@ -6,10 +6,13 @@ import org.kde.kirigami as Kirigami
 KCM.SimpleKCM {
     id: page
 
+    property string cfg_glassStyle
     property alias cfg_showPopoverBars: showPopoverBarsBox.checked
     property alias cfg_showPopoverNumbers: showPopoverNumbersBox.checked
     property alias cfg_showFiveHour: showFiveHourBox.checked
     property alias cfg_showWeekly: showWeeklyBox.checked
+    property alias cfg_showSparkline: showSparklineBox.checked
+    property alias cfg_showPace: showPaceBox.checked
     property alias cfg_showResetTime: showResetTimeBox.checked
     property string cfg_resetTimeFormat
     property alias cfg_showModelList: showModelListBox.checked
@@ -18,12 +21,37 @@ KCM.SimpleKCM {
     property alias cfg_refreshOnOpen: refreshOnOpenBox.checked
     property alias cfg_warningThreshold: warningSpin.value
     property alias cfg_criticalThreshold: criticalSpin.value
-    property alias cfg_agyCommand: agyCommandField.text
+    property alias cfg_enableNotifications: enableNotificationsBox.checked
+    property alias cfg_notifyOnWarning: notifyOnWarningBox.checked
+    property alias cfg_notifyOnCritical: notifyOnCriticalBox.checked
 
     Kirigami.FormLayout {
         Kirigami.Separator {
             Kirigami.FormData.isSection: true
             Kirigami.FormData.label: i18n("Popover Display")
+        }
+
+        QQC.ComboBox {
+            id: glassStyleCombo
+            Kirigami.FormData.label: i18n("Surface style:")
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: i18n("Auto (Tahoe Glass / Plasma Native)"), value: "auto" },
+                { text: i18n("macOS Tahoe Liquid Glass"), value: "tahoe" },
+                { text: i18n("Stock Plasma 6 Native"), value: "plasma" }
+            ]
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_glassStyle))
+            onActivated: page.cfg_glassStyle = currentValue
+            Connections {
+                target: page
+                function onCfg_glassStyleChanged() {
+                    const idx = glassStyleCombo.indexOfValue(page.cfg_glassStyle);
+                    if (idx >= 0 && glassStyleCombo.currentIndex !== idx) {
+                        glassStyleCombo.currentIndex = idx;
+                    }
+                }
+            }
         }
 
         QQC.CheckBox {
@@ -45,6 +73,16 @@ KCM.SimpleKCM {
         QQC.CheckBox {
             id: showWeeklyBox
             text: i18n("Show weekly limits")
+        }
+
+        QQC.CheckBox {
+            id: showSparklineBox
+            text: i18n("Show history sparkline")
+        }
+
+        QQC.CheckBox {
+            id: showPaceBox
+            text: i18n("Show burn-rate pace estimate")
         }
 
         QQC.CheckBox {
@@ -121,10 +159,27 @@ KCM.SimpleKCM {
             to: 50
         }
 
-        QQC.TextField {
-            id: agyCommandField
-            Kirigami.FormData.label: i18n("agy CLI command:")
-            placeholderText: "agy"
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Desktop Notifications")
+        }
+
+        QQC.CheckBox {
+            id: enableNotificationsBox
+            Kirigami.FormData.label: i18n("Alerts:")
+            text: i18n("Send desktop notification when quota is low")
+        }
+
+        QQC.CheckBox {
+            id: notifyOnWarningBox
+            text: i18n("Notify at warning threshold")
+            enabled: enableNotificationsBox.checked
+        }
+
+        QQC.CheckBox {
+            id: notifyOnCriticalBox
+            text: i18n("Notify at critical threshold")
+            enabled: enableNotificationsBox.checked
         }
     }
 }

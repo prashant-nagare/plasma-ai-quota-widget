@@ -12,4 +12,9 @@ ConfigModel {
         icon: "preferences-system-time"
         source: "ConfigPopover.qml"
     }
+    ConfigCategory {
+        name: i18n("Providers")
+        icon: "network-connect"
+        source: "ConfigProviders.qml"
+    }
 }

@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.mac.tahoe.launcher as Tahoe
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
@@ -18,6 +17,8 @@ PlasmoidItem {
 
     readonly property bool inPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
         || Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property bool useTahoeStyle: Plasmoid.configuration.glassStyle !== "plasma"
+    readonly property bool popupVisible: !!(dialogLoader.item && dialogLoader.item["popupVisible"])
 
     // Quota state
     property var groups: []
@@ -66,16 +67,34 @@ PlasmoidItem {
             loading = true;
         }
         fetchSeq += 1;
-        const cmdArg = Plasmoid.configuration.agyCommand || "agy";
+        const cfg = Plasmoid.configuration;
         const cmd = "python3 " + shellQuote(scriptPath)
             + " --mode " + shellQuote(mode)
-            + " --cmd " + shellQuote(cmdArg)
+            + " --cmd " + shellQuote(cfg.agyCommand || "agy")
+            + " --enable-antigravity " + (cfg.providerAntigravity ? "1" : "0")
+            + " --enable-openrouter " + (cfg.providerOpenRouter ? "1" : "0")
+            + " --openrouter-key " + shellQuote(cfg.openRouterApiKey || "")
+            + " --enable-custom " + (cfg.providerCustom ? "1" : "0")
+            + " --custom-name " + shellQuote(cfg.customProviderName || "Custom Agent")
+            + " --custom-cmd " + shellQuote(cfg.customProviderCommand || "")
+            + " --notify " + (mode === "fetch" && cfg.enableNotifications ? "1" : "0")
+            + " --notify-warn " + (cfg.notifyOnWarning ? "1" : "0")
+            + " --notify-crit " + (cfg.notifyOnCritical ? "1" : "0")
+            + " --warn " + String(cfg.warningThreshold)
+            + " --crit " + String(cfg.criticalThreshold)
             + " --nonce " + String(fetchSeq);
         execSource.connectSource(cmd);
     }
 
     function refresh() {
         runFetcher("fetch");
+    }
+
+    function togglePopup() {
+        const item = dialogLoader.item;
+        if (item && typeof item["togglePrepared"] === "function") {
+            item["togglePrepared"]();
+        }
     }
 
     function applyPayload(rawStdout) {
@@ -123,7 +142,7 @@ PlasmoidItem {
     Timer {
         id: clockTimer
         interval: 30000
-        running: popup.visible || !root.inPanel
+        running: root.popupVisible || !root.inPanel
         repeat: true
         onTriggered: root.nowMs = Date.now()
     }
@@ -137,7 +156,7 @@ PlasmoidItem {
         target: Plasmoid
         function onActivated() {
             if (root.inPanel) {
-                popup.togglePrepared();
+                root.togglePopup();
             }
         }
     }
@@ -166,7 +185,7 @@ PlasmoidItem {
             Layout.fillHeight: true
         }
 
-        // macOS Tahoe menu bar button
+        // macOS Tahoe / Plasma menu bar button
         QQC.AbstractButton {
             id: panelBtn
             visible: root.inPanel
@@ -189,11 +208,15 @@ PlasmoidItem {
                 && Plasmoid.configuration.panelBarStyle === "ring"
             readonly property bool showPercentText: !isIconOnly && Plasmoid.configuration.showPanelPercent
 
+            readonly property color inkForeground: (inkLoader.status === Loader.Ready && inkLoader.item)
+                ? inkLoader.item["foreground"]
+                : Kirigami.Theme.textColor
+
             readonly property int activePercent: isBothMode ? root.windowPair.lowestPercent : root.primaryPercent
-            readonly property color metricColor: root.colorForPercent(activePercent, ink.foreground)
+            readonly property color metricColor: root.colorForPercent(activePercent, inkForeground)
             readonly property color barAccentColor: activePercent >= 0
                 ? Style.statusColor(activePercent, Plasmoid.configuration.warningThreshold, Plasmoid.configuration.criticalThreshold)
-                : ink.foreground
+                : inkForeground
 
             implicitWidth: Math.max(30, Math.ceil(panelContent.implicitWidth) + 2 * rep.innerPad)
             implicitHeight: Math.max(24, Math.ceil(panelContent.implicitHeight) + 4)
@@ -205,21 +228,42 @@ PlasmoidItem {
             Keys.onReturnPressed: clicked()
             onClicked: {
                 tip.hideImmediately();
-                popup.togglePrepared();
+                root.togglePopup();
             }
 
             HoverHandler {
                 id: pointer
             }
 
-            Tahoe.WallpaperInk {
-                id: ink
-                item: panelBtn
-                base: Kirigami.Theme.textColor
-                active: panelBtn.inTopBar
+            // Optional Tahoe WallpaperInk bridge (falls back cleanly to Kirigami.Theme.textColor)
+            Loader {
+                id: inkLoader
+                property bool failed: false
+                active: root.useTahoeStyle && panelBtn.inTopBar && !failed
+                source: Qt.resolvedUrl("TahoeInkBridge.qml")
+                onStatusChanged: if (status === Loader.Error) failed = true
             }
 
-            // macOS translucent hover / selected pill capsule
+            Binding {
+                target: inkLoader.item
+                property: "targetItem"
+                value: panelBtn
+                when: inkLoader.item !== null
+            }
+            Binding {
+                target: inkLoader.item
+                property: "baseColor"
+                value: Kirigami.Theme.textColor
+                when: inkLoader.item !== null
+            }
+            Binding {
+                target: inkLoader.item
+                property: "active"
+                value: panelBtn.inTopBar
+                when: inkLoader.item !== null
+            }
+
+            // Translucent hover / selected pill capsule
             Rectangle {
                 readonly property bool lightText: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor) === Kirigami.ColorUtils.Light
                 anchors.centerIn: parent
@@ -228,19 +272,31 @@ PlasmoidItem {
                 radius: height / 2
                 color: lightText ? "white" : "#e3e7ee"
                 opacity: panelBtn.pressed ? 0.25 : 0.18
-                visible: panelBtn.pressed || pointer.hovered || popup.visible || panelBtn.visualFocus
+                visible: panelBtn.pressed || pointer.hovered || root.popupVisible || panelBtn.visualFocus
+            }
+
+            Loader {
+                id: tipLoader
+                property bool failed: false
+                active: panelBtn.inTopBar && root.useTahoeStyle && !failed
+                source: Qt.resolvedUrl("TahoeToolTipBridge.qml")
+                onStatusChanged: if (status === Loader.Error) failed = true
+            }
+
+            Binding {
+                target: tipLoader.item
+                property: "tipText"
+                value: tip.mainText
+                when: tipLoader.item !== null
             }
 
             PlasmaCore.ToolTipArea {
                 id: tip
                 anchors.fill: parent
                 location: Plasmoid.location ?? PlasmaCore.Types.Floating
-                active: panelBtn.inTopBar && !popup.visible
+                active: panelBtn.inTopBar && !root.popupVisible
                 mainText: Style.buildTooltipSummary(root.groups)
-                property Item glassLabel: Tahoe.DockToolTip {
-                    text: tip.mainText
-                }
-                mainItem: panelBtn.inTopBar ? glassLabel : null
+                mainItem: (tipLoader.status === Loader.Ready) ? (tipLoader.item as Item) : null
             }
 
             RowLayout {
@@ -274,7 +330,7 @@ PlasmoidItem {
                             implicitHeight: 4.5
                             percent: root.firstGroupPercent
                             fillColor: Style.statusColor(root.firstGroupPercent, Plasmoid.configuration.warningThreshold, Plasmoid.configuration.criticalThreshold)
-                            inkColor: ink.foreground
+                            inkColor: panelBtn.inkForeground
                             trackOpacity: 0.24
                         }
                         QuotaBar {
@@ -282,7 +338,7 @@ PlasmoidItem {
                             implicitHeight: 4.5
                             percent: root.secondGroupPercent
                             fillColor: Style.statusColor(root.secondGroupPercent, Plasmoid.configuration.warningThreshold, Plasmoid.configuration.criticalThreshold)
-                            inkColor: ink.foreground
+                            inkColor: panelBtn.inkForeground
                             trackOpacity: 0.24
                         }
                     }
@@ -295,7 +351,7 @@ PlasmoidItem {
                     implicitHeight: 5
                     percent: root.primaryPercent >= 0 ? root.primaryPercent : 0
                     fillColor: panelBtn.barAccentColor
-                    inkColor: ink.foreground
+                    inkColor: panelBtn.inkForeground
                     trackOpacity: 0.22
                 }
 
@@ -330,7 +386,7 @@ PlasmoidItem {
                             font.family: Style.fontFamily
                             font.pixelSize: 10
                             font.weight: Font.Medium
-                            color: ink.foreground
+                            color: panelBtn.inkForeground
                             opacity: 0.65
                         }
 
@@ -341,8 +397,8 @@ PlasmoidItem {
                             percent: root.windowPair.hasFiveHour ? root.windowPair.fiveHourPercent : 0
                             fillColor: root.windowPair.hasFiveHour
                                 ? Style.statusColor(root.windowPair.fiveHourPercent, Plasmoid.configuration.warningThreshold, Plasmoid.configuration.criticalThreshold)
-                                : ink.foreground
-                            inkColor: ink.foreground
+                                : panelBtn.inkForeground
+                            inkColor: panelBtn.inkForeground
                             trackOpacity: 0.22
                         }
 
@@ -357,7 +413,7 @@ PlasmoidItem {
                             font.features: ({ "tnum": 1 })
                             color: root.colorForPercent(
                                 root.windowPair.hasFiveHour ? root.windowPair.fiveHourPercent : -1,
-                                ink.foreground
+                                panelBtn.inkForeground
                             )
                         }
                     }
@@ -367,7 +423,7 @@ PlasmoidItem {
                         text: "·"
                         font.family: Style.fontFamily
                         font.pixelSize: Style.panelTextSize
-                        color: ink.foreground
+                        color: panelBtn.inkForeground
                         opacity: 0.42
                     }
 
@@ -381,7 +437,7 @@ PlasmoidItem {
                             font.family: Style.fontFamily
                             font.pixelSize: 10
                             font.weight: Font.Medium
-                            color: ink.foreground
+                            color: panelBtn.inkForeground
                             opacity: 0.65
                         }
 
@@ -392,8 +448,8 @@ PlasmoidItem {
                             percent: root.windowPair.hasWeekly ? root.windowPair.weeklyPercent : 0
                             fillColor: root.windowPair.hasWeekly
                                 ? Style.statusColor(root.windowPair.weeklyPercent, Plasmoid.configuration.warningThreshold, Plasmoid.configuration.criticalThreshold)
-                                : ink.foreground
-                            inkColor: ink.foreground
+                                : panelBtn.inkForeground
+                            inkColor: panelBtn.inkForeground
                             trackOpacity: 0.22
                         }
 
@@ -408,7 +464,7 @@ PlasmoidItem {
                             font.features: ({ "tnum": 1 })
                             color: root.colorForPercent(
                                 root.windowPair.hasWeekly ? root.windowPair.weeklyPercent : -1,
-                                ink.foreground
+                                panelBtn.inkForeground
                             )
                         }
                     }
@@ -456,116 +512,79 @@ PlasmoidItem {
         }
     }
 
-    // Floating macOS Tahoe Liquid Glass popover
-    PlasmaCore.Dialog {
-        id: popup
-        type: PlasmaCore.Dialog.AppletPopup
-        flags: Qt.WindowStaysOnTopHint
-        backgroundHints: PlasmaCore.Dialog.NoBackground
-        hideOnWindowDeactivate: true
-        visible: false
-        visualParent: root
-        location: PlasmaCore.Types.Floating
+    // Floating popover loader (Tahoe Liquid Glass when available, stock Plasma 6 fallback otherwise)
+    Loader {
+        id: dialogLoader
+        property bool forceFallback: false
 
-        readonly property Tahoe.GlassSettings glassSettings: Tahoe.GlassSettings {
-            window: popup
-            component: "control-center"
-        }
+        source: (root.useTahoeStyle && !forceFallback)
+            ? Qt.resolvedUrl("TahoeDialogBridge.qml")
+            : Qt.resolvedUrl("FallbackDialogBridge.qml")
 
-        function togglePrepared() {
-            if (visible) {
-                visible = false;
-                return;
-            }
-            if (controlGlass.cancelOpening()) {
-                return;
-            }
-            controlGlass.claimPanelPopup();
-            if (glassSettings.dynamicTinting) {
-                controlGlass.prepareOpening();
-            } else {
-                visible = true;
+        onStatusChanged: {
+            if (status === Loader.Error && !forceFallback) {
+                forceFallback = true;
             }
         }
+    }
 
-        readonly property Tahoe.ControlGlass controlGlass: Tahoe.ControlGlass {
-            window: popup
-            surfaces: popoverWrapper.surfaces
-            maskWindow: true
-            onOpeningPrepared: popup.visible = true
+    Binding {
+        target: dialogLoader.item
+        property: "visualParentItem"
+        value: root
+        when: dialogLoader.item !== null
+    }
+    Binding {
+        target: dialogLoader.item
+        property: "groups"
+        value: root.groups
+        when: dialogLoader.item !== null
+    }
+    Binding {
+        target: dialogLoader.item
+        property: "loading"
+        value: root.loading
+        when: dialogLoader.item !== null
+    }
+    Binding {
+        target: dialogLoader.item
+        property: "errorText"
+        value: root.errorText
+        when: dialogLoader.item !== null
+    }
+    Binding {
+        target: dialogLoader.item
+        property: "stale"
+        value: root.stale
+        when: dialogLoader.item !== null
+    }
+    Binding {
+        target: dialogLoader.item
+        property: "fetchedAt"
+        value: root.fetchedAt
+        when: dialogLoader.item !== null
+    }
+    Binding {
+        target: dialogLoader.item
+        property: "nowMs"
+        value: root.nowMs
+        when: dialogLoader.item !== null
+    }
+
+    Connections {
+        target: dialogLoader.item
+        ignoreUnknownSignals: true
+
+        function onRefreshRequested() {
+            root.refresh();
         }
-
-        onVisibleChanged: {
-            if (visible) {
-                root.nowMs = Date.now();
-                if (Plasmoid.configuration.refreshOnOpen && (Date.now() - root.fetchedAt) > 60000) {
-                    root.refresh();
-                }
-                requestActivate();
-                popoverView.forceActiveFocus();
-            }
+        function onConfigureRequested() {
+            Plasmoid.internalAction("configure").trigger();
         }
-
-        mainItem: Item {
-            id: popoverWrapper
-            readonly property string contrastProfile: "status.menu"
-            readonly property bool lightMode: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor) === Kirigami.ColorUtils.Dark
-            readonly property color inkColor: lightMode ? "#111111" : "#ffffff"
-            readonly property color surfaceFill: lightMode
-                ? Qt.rgba(1, 1, 1, popup.glassSettings.lightOpacity >= 0 ? popup.glassSettings.lightOpacity : 0.62)
-                : Qt.rgba(0.06, 0.06, 0.08, popup.glassSettings.darkOpacity >= 0 ? popup.glassSettings.darkOpacity : 0.56)
-
-            readonly property var surfaces: [{
-                x: surfaceRect.x,
-                y: surfaceRect.y,
-                width: surfaceRect.width,
-                height: surfaceRect.height,
-                radius: surfaceRect.radius,
-                fill: surfaceFill
-            }]
-
-            implicitWidth: popoverView.implicitWidth + 44
-            implicitHeight: popoverView.implicitHeight + 44
-
-            Rectangle {
-                id: surfaceRect
-                x: 10
-                y: 10
-                width: parent.width - 20
-                height: parent.height - 20
-                radius: 16
-                color: popoverWrapper.surfaceFill
-                border.width: 0.75
-                border.color: popoverWrapper.lightMode ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.18)
-
-                // Specular top rim highlight matching Tahoe glass
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    height: 1
-                    color: Qt.rgba(1, 1, 1, popoverWrapper.lightMode ? 0.5 : 0.22)
-                }
-
-                QuotaView {
-                    id: popoverView
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    groups: root.groups
-                    loading: root.loading
-                    errorText: root.errorText
-                    stale: root.stale
-                    fetchedAt: root.fetchedAt
-                    nowMs: root.nowMs
-                    inkColor: popoverWrapper.inkColor
-                    onRefreshRequested: root.refresh()
-                    onConfigureRequested: {
-                        popup.visible = false;
-                        Plasmoid.internalAction("configure").trigger();
-                    }
-                }
+        function onOpened() {
+            root.nowMs = Date.now();
+            if (Plasmoid.configuration.refreshOnOpen && (Date.now() - root.fetchedAt) > 60000) {
+                root.refresh();
             }
         }
     }

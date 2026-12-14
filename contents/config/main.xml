@@ -114,5 +114,53 @@
       <label>Antigravity CLI command or path</label>
       <default>agy</default>
     </entry>
+    <entry name="glassStyle" type="String">
+      <label>Popover surface style (auto, tahoe, plasma)</label>
+      <default>auto</default>
+    </entry>
+    <entry name="showSparkline" type="Bool">
+      <label>Show history sparkline in popover</label>
+      <default>true</default>
+    </entry>
+    <entry name="showPace" type="Bool">
+      <label>Show burn-rate pace label in popover</label>
+      <default>true</default>
+    </entry>
+    <entry name="enableNotifications" type="Bool">
+      <label>Send desktop notifications when quota runs low</label>
+      <default>true</default>
+    </entry>
+    <entry name="notifyOnWarning" type="Bool">
+      <label>Notify when crossing warning threshold</label>
+      <default>true</default>
+    </entry>
+    <entry name="notifyOnCritical" type="Bool">
+      <label>Notify when crossing critical threshold</label>
+      <default>true</default>
+    </entry>
+    <entry name="providerAntigravity" type="Bool">
+      <label>Enable Antigravity (agy) provider</label>
+      <default>true</default>
+    </entry>
+    <entry name="providerOpenRouter" type="Bool">
+      <label>Enable OpenRouter credit quota provider</label>
+      <default>false</default>
+    </entry>
+    <entry name="openRouterApiKey" type="String">
+      <label>OpenRouter API key</label>
+      <default></default>
+    </entry>
+    <entry name="providerCustom" type="Bool">
+      <label>Enable custom shell command provider</label>
+      <default>false</default>
+    </entry>
+    <entry name="customProviderName" type="String">
+      <label>Custom provider display name</label>
+      <default>Custom Agent</default>
+    </entry>
+    <entry name="customProviderCommand" type="String">
+      <label>Custom provider command outputting JSON</label>
+      <default></default>
+    </entry>
   </group>
 </kcfg>

@@ -29,6 +29,8 @@ ColumnLayout {
     readonly property bool showResetTime: Plasmoid.configuration.showResetTime
     readonly property string resetTimeFormat: Plasmoid.configuration.resetTimeFormat
     readonly property bool showModelList: Plasmoid.configuration.showModelList
+    readonly property bool showSparkline: Plasmoid.configuration.showSparkline
+    readonly property bool showPace: Plasmoid.configuration.showPace
 
     Layout.preferredWidth: Math.max(260, Math.min(460, Plasmoid.configuration.popoverWidth))
     spacing: 4
@@ -198,15 +200,29 @@ ColumnLayout {
             required property var modelData
             required property int index
 
-            readonly property var b5h: Style.findBucket(modelData, "5h")
-            readonly property var bWeekly: Style.findBucket(modelData, "weekly")
             readonly property var visibleBuckets: {
-                var arr = [];
-                if (view.showFiveHour && b5h) {
-                    arr.push({ label: i18n("5-Hour"), data: b5h });
-                }
-                if (view.showWeekly && bWeekly) {
-                    arr.push({ label: i18n("Weekly"), data: bWeekly });
+                const arr = [];
+                const buckets = modelData.buckets || [];
+                for (let i = 0; i < buckets.length; i++) {
+                    const b = buckets[i];
+                    const w = b.window || "";
+                    if (w === "5h") {
+                        if (view.showFiveHour) {
+                            arr.push({ label: i18n("5-Hour"), data: b });
+                        }
+                    } else if (w === "weekly") {
+                        if (view.showWeekly) {
+                            arr.push({ label: i18n("Weekly"), data: b });
+                        }
+                    } else if (w === "daily") {
+                        arr.push({ label: i18n("Daily"), data: b });
+                    } else if (w === "monthly") {
+                        arr.push({ label: i18n("Monthly"), data: b });
+                    } else if (w === "credit") {
+                        arr.push({ label: i18n("Credits"), data: b });
+                    } else {
+                        arr.push({ label: b.name || w || i18n("Quota"), data: b });
+                    }
                 }
                 return arr;
             }
@@ -282,6 +298,10 @@ ColumnLayout {
                     readonly property int pct: Number(modelData.data.percent) || 0
                     readonly property color barColor: Style.statusColor(pct, view.warningThreshold, view.criticalThreshold)
                     readonly property string resetLabel: Style.formatReset(modelData.data.reset_time, view.resetTimeFormat, view.nowMs)
+                    readonly property var paceObj: modelData.data.pace || ({})
+                    readonly property string paceStatus: paceObj.status || "idle"
+                    readonly property string paceLabel: paceObj.label || ""
+                    readonly property var historyPoints: Array.isArray(modelData.data.history) ? modelData.data.history : []
 
                     Layout.fillWidth: true
                     Layout.leftMargin: 6
@@ -332,14 +352,46 @@ ColumnLayout {
                         }
                     }
 
-                    QQC.Label {
-                        visible: view.showResetTime && bucketRow.resetLabel.length > 0
+                    QuotaSparkline {
+                        visible: view.showSparkline && bucketRow.historyPoints.length >= 2
                         Layout.fillWidth: true
-                        text: bucketRow.resetLabel
-                        font.family: Style.fontFamily
-                        font.pixelSize: Style.captionSize - 1
-                        color: view.inkColor
-                        opacity: 0.55
+                        Layout.topMargin: 2
+                        points: bucketRow.historyPoints
+                        lineColor: bucketRow.barColor
+                        inkColor: view.inkColor
+                    }
+
+                    RowLayout {
+                        visible: (view.showResetTime && bucketRow.resetLabel.length > 0)
+                            || (view.showPace && bucketRow.paceLabel.length > 0)
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        QQC.Label {
+                            visible: view.showResetTime && bucketRow.resetLabel.length > 0
+                            text: bucketRow.resetLabel
+                            font.family: Style.fontFamily
+                            font.pixelSize: Style.captionSize - 1
+                            color: view.inkColor
+                            opacity: 0.55
+                        }
+
+                        QQC.Label {
+                            visible: view.showPace && bucketRow.paceLabel.length > 0
+                            Layout.fillWidth: true
+                            horizontalAlignment: (view.showResetTime && bucketRow.resetLabel.length > 0) ? Text.AlignRight : Text.AlignLeft
+                            elide: Text.ElideRight
+                            text: bucketRow.paceLabel
+                            font.family: Style.fontFamily
+                            font.pixelSize: Style.captionSize - 1
+                            font.weight: bucketRow.paceStatus === "fast" || bucketRow.paceStatus === "exhausted" ? Font.Medium : Font.Normal
+                            color: bucketRow.paceStatus === "exhausted"
+                                ? Style.red
+                                : bucketRow.paceStatus === "fast"
+                                    ? Style.amber
+                                    : view.inkColor
+                            opacity: bucketRow.paceStatus === "fast" || bucketRow.paceStatus === "exhausted" ? 0.95 : 0.55
+                        }
                     }
                 }
             }
