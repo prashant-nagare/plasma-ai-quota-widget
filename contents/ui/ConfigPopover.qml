@@ -65,9 +65,10 @@ KCM.SimpleKCM {
             textRole: "text"
             valueRole: "value"
             model: [
-                { text: i18n("macOS Liquid Glass"), value: "liquid_glass" },
-                { text: i18n("macOS Tinted Frosted Glass"), value: "tinted_glass" },
-                { text: i18n("macOS Solid Card"), value: "solid" }
+                { text: i18n("macOS Auto (Glass behind apps, Solid on desktop)"), value: "auto" },
+                { text: i18n("Always Liquid Glass"), value: "liquid_glass" },
+                { text: i18n("Always Tinted Frosted Glass"), value: "tinted_glass" },
+                { text: i18n("Always Solid Card"), value: "solid" }
             ]
             Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_desktopTheme))
             onActivated: page.cfg_desktopTheme = currentValue

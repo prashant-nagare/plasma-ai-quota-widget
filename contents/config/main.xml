@@ -168,7 +168,7 @@
     </entry>
     <entry name="desktopTheme" type="String">
       <label>Desktop widget glass material style</label>
-      <default>liquid_glass</default>
+      <default>auto</default>
     </entry>
     <entry name="glassCornerRadius" type="Int">
       <label>Liquid Glass corner radius in pixels</label>

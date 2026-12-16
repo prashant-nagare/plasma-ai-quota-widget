@@ -1,23 +1,51 @@
 import QtQuick
 import QtQuick.Effects
 import org.kde.kirigami as Kirigami
+import org.kde.kwindowsystem
 import org.kde.plasma.plasmoid
+import org.kde.taskmanager as TaskManager
 
-// Desktop macOS Tahoe Liquid Glass container with live wallpaper blur, vibrancy,
-// diagonal surface sheen, specular rim, and clean fallback when no wallpaper exists.
+// Desktop macOS Tahoe Liquid Glass container:
+// In "auto" mode (matching macOS desktop widgets), renders Liquid Glass when an
+// app window is active and smoothly transitions to a solid macOS card when on
+// an empty desktop / Showing Desktop, while also honoring Tahoe's dimMode.
 Item {
     id: glass
 
-    property string materialStyle: "liquid_glass" // "liquid_glass" | "tinted_glass" | "solid"
-    property string appearance: "auto"            // "auto" | "dark" | "light"
+    property string materialStyle: "auto" // "auto" | "liquid_glass" | "tinted_glass" | "solid"
+    property string appearance: "auto"    // "auto" | "dark" | "light"
     property real cornerRadius: 22
-    property int blurStrength: 64                 // 0..100
-    property int tintOpacity: 28                  // 5..90
+    property int blurStrength: 64         // 0..100
+    property int tintOpacity: 28          // 5..90
+
+    TaskManager.TasksModel {
+        id: taskWindows
+        groupMode: TaskManager.TasksModel.GroupDisabled
+    }
+
+    Loader {
+        id: tahoeDesktopLoader
+        property bool failed: false
+        active: !failed
+        source: Qt.resolvedUrl("TahoeDesktopBridge.qml")
+        onStatusChanged: if (status === Loader.Error) failed = true
+    }
+
+    readonly property string systemDimMode: (tahoeDesktopLoader.status === Loader.Ready && tahoeDesktopLoader.item)
+        ? String(tahoeDesktopLoader.item["dimMode"] || "auto")
+        : "auto"
+    readonly property bool hasActiveAppWindow: !KWindowSystem.showingDesktop && taskWindows.activeTask.valid
+    readonly property bool autoWantGlass: systemDimMode === "always"
+        || (systemDimMode !== "never" && hasActiveAppWindow)
+
+    readonly property bool isGlass: materialStyle === "liquid_glass"
+        || materialStyle === "tinted_glass"
+        || (materialStyle === "auto" && autoWantGlass)
+    readonly property bool isSolid: !isGlass
+    readonly property bool isTinted: materialStyle === "tinted_glass"
 
     readonly property bool systemIsLight: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Light
     readonly property bool lightMode: appearance === "light" || (appearance === "auto" && systemIsLight)
-    readonly property bool isSolid: materialStyle === "solid"
-    readonly property bool isTinted: materialStyle === "tinted_glass"
     readonly property color inkColor: lightMode ? "#121216" : "#ffffff"
     readonly property real clampedRadius: Math.max(0, Math.min(cornerRadius, width / 2, height / 2))
 
@@ -72,7 +100,7 @@ Item {
         return findRenderableSource(c.wallpaperGraphicsObject);
     }
     readonly property var wallpaperStackView: findWallpaperStackView(wallpaperItem)
-    readonly property bool hasWallpaper: !isSolid && wallpaperItem !== null
+    readonly property bool hasWallpaper: wallpaperItem !== null
         && wallpaperItem.width > 0 && wallpaperItem.height > 0
 
     property real offX: 0
@@ -85,7 +113,7 @@ Item {
     }
 
     function updateGeometry() {
-        if (!hasWallpaper || !wallpaperItem) {
+        if (!isGlass || !hasWallpaper || !wallpaperItem) {
             return;
         }
         const pt = glass.mapToItem(wallpaperItem, 0, 0);
@@ -123,16 +151,16 @@ Item {
     onHeightChanged: updateGeometry()
     onVisibleChanged: if (visible) Qt.callLater(updateGeometry)
     onWallpaperItemChanged: Qt.callLater(updateGeometry)
-    onMaterialStyleChanged: Qt.callLater(updateGeometry)
+    onIsGlassChanged: if (isGlass) Qt.callLater(updateGeometry)
     Component.onCompleted: Qt.callLater(updateGeometry)
 
-    // Layer 1: Live cropped + blurred + vibrant wallpaper backdrop
+    // Layer 1: Live cropped + blurred + vibrant wallpaper backdrop (fades smoothly)
     ShaderEffectSource {
         id: wallCrop
         visible: false
-        sourceItem: glass.hasWallpaper ? glass.wallpaperItem : null
+        sourceItem: (glass.isGlass && glass.hasWallpaper) ? glass.wallpaperItem : null
         sourceRect: Qt.rect(glass.offX, glass.offY, Math.max(1, glass.width), Math.max(1, glass.height))
-        live: glass.hasWallpaper && (glass.dirtyBurst || (glass.wallpaperStackView && glass.wallpaperStackView.busy))
+        live: glass.isGlass && glass.hasWallpaper && (glass.dirtyBurst || (glass.wallpaperStackView && glass.wallpaperStackView.busy))
         recursive: false
     }
 
@@ -147,7 +175,8 @@ Item {
 
     MultiEffect {
         anchors.fill: parent
-        visible: glass.hasWallpaper
+        opacity: (glass.isGlass && glass.hasWallpaper) ? 1.0 : 0.0
+        visible: opacity > 0.01
         source: wallCrop
         blurEnabled: glass.blurStrength > 0
         blur: Math.max(0, Math.min(1, glass.blurStrength / 100.0))
@@ -158,9 +187,16 @@ Item {
         maskSource: maskShape
         maskThresholdMin: 0.5
         maskSpreadAtMin: 1.0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 320
+                easing.type: Easing.InOutQuad
+            }
+        }
     }
 
-    // Layer 2: Glass tint or fallback frosted/solid fill
+    // Layer 2: Glass tint or smooth transition to Solid macOS card
     Rectangle {
         anchors.fill: parent
         radius: glass.clampedRadius
@@ -176,12 +212,20 @@ Item {
                 ? Qt.rgba(0.97, 0.98, 1.0, effectiveOpacity)
                 : Qt.rgba(0.08, 0.09, 0.13, effectiveOpacity);
         }
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 320
+                easing.type: Easing.InOutQuad
+            }
+        }
     }
 
     // Layer 3: Subtle macOS Liquid Glass vertical sheen
     Rectangle {
         anchors.fill: parent
-        visible: !glass.isSolid
+        opacity: glass.isGlass ? 1.0 : 0.0
+        visible: opacity > 0.01
         radius: glass.clampedRadius
         gradient: Gradient {
             orientation: Gradient.Vertical
@@ -196,6 +240,13 @@ Item {
             GradientStop {
                 position: 1.0
                 color: Qt.rgba(1, 1, 1, glass.lightMode ? 0.16 : 0.06)
+            }
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 320
+                easing.type: Easing.InOutQuad
             }
         }
     }
