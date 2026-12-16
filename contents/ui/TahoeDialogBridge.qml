@@ -2,6 +2,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.mac.tahoe.launcher as Tahoe
 import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasmoid
 
 Item {
     id: bridge
@@ -77,11 +78,15 @@ Item {
         mainItem: Item {
             id: popoverWrapper
             readonly property string contrastProfile: "status.menu"
-            readonly property bool lightMode: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor) === Kirigami.ColorUtils.Dark
-            readonly property color inkColor: lightMode ? "#111111" : "#ffffff"
+            readonly property string appearanceCfg: Plasmoid.configuration.themeAppearance
+            readonly property bool systemLight: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor) === Kirigami.ColorUtils.Dark
+            readonly property bool lightMode: appearanceCfg === "light" || (appearanceCfg === "auto" && systemLight)
+            readonly property color inkColor: lightMode ? "#121216" : "#ffffff"
+            readonly property real configuredRadius: Math.max(12, Math.min(28, Plasmoid.configuration.glassCornerRadius))
+            readonly property real baseOpacity: Math.max(0.18, Math.min(0.88, Plasmoid.configuration.glassTintOpacity / 100.0 + 0.24))
             readonly property color surfaceFill: lightMode
-                ? Qt.rgba(1, 1, 1, dialog.glassSettings.lightOpacity >= 0 ? dialog.glassSettings.lightOpacity : 0.62)
-                : Qt.rgba(0.06, 0.06, 0.08, dialog.glassSettings.darkOpacity >= 0 ? dialog.glassSettings.darkOpacity : 0.56)
+                ? Qt.rgba(1, 1, 1, dialog.glassSettings.lightOpacity >= 0 ? dialog.glassSettings.lightOpacity : baseOpacity)
+                : Qt.rgba(0.06, 0.07, 0.10, dialog.glassSettings.darkOpacity >= 0 ? dialog.glassSettings.darkOpacity : baseOpacity)
 
             readonly property var surfaces: [{
                 x: surfaceRect.x,
@@ -101,20 +106,37 @@ Item {
                 y: 10
                 width: parent.width - 20
                 height: parent.height - 20
-                radius: 16
+                radius: popoverWrapper.configuredRadius
                 color: popoverWrapper.surfaceFill
-                border.width: 0.75
-                border.color: popoverWrapper.lightMode ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.18)
 
-                // Specular top rim highlight matching Tahoe glass
+                // Subtle macOS Liquid Glass vertical sheen
                 Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    height: 1
-                    color: Qt.rgba(1, 1, 1, popoverWrapper.lightMode ? 0.5 : 0.22)
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: Gradient {
+                        orientation: Gradient.Vertical
+                        GradientStop {
+                            position: 0.0
+                            color: Qt.rgba(1, 1, 1, popoverWrapper.lightMode ? 0.30 : 0.12)
+                        }
+                        GradientStop {
+                            position: 0.45
+                            color: Qt.rgba(1, 1, 1, popoverWrapper.lightMode ? 0.05 : 0.02)
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: Qt.rgba(1, 1, 1, popoverWrapper.lightMode ? 0.14 : 0.05)
+                        }
+                    }
+                }
+
+                // Luminous Liquid Glass specular rim
+                LiquidGlassRim {
+                    anchors.fill: parent
+                    z: 10
+                    cornerRadius: parent.radius
+                    lightMode: popoverWrapper.lightMode
+                    glowStrength: 0.9
                 }
 
                 QuotaView {

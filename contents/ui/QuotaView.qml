@@ -21,6 +21,7 @@ ColumnLayout {
     signal refreshRequested()
     signal configureRequested()
 
+    readonly property bool isLightInk: Kirigami.ColorUtils.brightnessForColor(view.inkColor) === Kirigami.ColorUtils.Light
     readonly property bool compactWidth: desktopMode && width > 0 && width < 265
     readonly property int gridColumns: (desktopMode && width >= 500 && groups.length > 1) ? 2 : 1
 
@@ -317,14 +318,14 @@ ColumnLayout {
                 id: groupsGrid
                 Layout.fillWidth: true
                 columns: view.gridColumns
-                columnSpacing: 14
-                rowSpacing: 4
+                columnSpacing: 10
+                rowSpacing: 8
 
                 Repeater {
                     model: view.groups
 
-                    delegate: ColumnLayout {
-                        id: groupCard
+                    delegate: Rectangle {
+                        id: groupBox
                         required property var modelData
                         required property int index
 
@@ -357,170 +358,163 @@ ColumnLayout {
 
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
-                        spacing: 5
+                        implicitHeight: groupCard.implicitHeight + 20
+                        radius: 12
+                        color: view.isLightInk ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.045)
+                        border.width: 0.75
+                        border.color: view.isLightInk ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.08)
 
-                        // Hairline divider
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 6
-                            Layout.rightMargin: 6
-                            Layout.topMargin: 3
-                            Layout.bottomMargin: 3
-                            implicitHeight: 1
-                            color: view.inkColor
-                            opacity: 0.13
-                        }
+                        ColumnLayout {
+                            id: groupCard
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 5
 
-                        // Group Title Row
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 6
-                            Layout.rightMargin: 6
-                            spacing: 6
-
-                            QQC.Label {
+                            // Group Title Row
+                            RowLayout {
                                 Layout.fillWidth: true
-                                text: groupCard.modelData.name || i18n("Models")
+                                spacing: 6
+
+                                QQC.Label {
+                                    Layout.fillWidth: true
+                                    text: groupBox.modelData.name || i18n("Models")
+                                    elide: Text.ElideRight
+                                    font.family: Style.fontFamily
+                                    font.pixelSize: Style.bodySize
+                                    font.weight: Font.DemiBold
+                                    color: view.inkColor
+                                }
+
+                                // Subtle low-quota indicator dot if either bucket is below warning threshold
+                                Rectangle {
+                                    readonly property int lowPct: Style.groupLowestPercent(groupBox.modelData)
+                                    visible: lowPct <= view.warningThreshold
+                                    implicitWidth: 7
+                                    implicitHeight: 7
+                                    radius: 3.5
+                                    color: Style.statusColor(lowPct, view.warningThreshold, view.criticalThreshold)
+                                }
+                            }
+
+                            // Optional included models caption
+                            QQC.Label {
+                                visible: view.showModelList && (groupBox.modelData.models_summary || "").length > 0
+                                Layout.fillWidth: true
+                                Layout.bottomMargin: 2
+                                text: groupBox.modelData.models_summary || ""
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
                                 elide: Text.ElideRight
                                 font.family: Style.fontFamily
-                                font.pixelSize: Style.bodySize
-                                font.weight: Font.DemiBold
+                                font.pixelSize: Style.captionSize - 1
                                 color: view.inkColor
+                                opacity: 0.54
                             }
 
-                            // Subtle low-quota indicator dot if either bucket is below warning threshold
-                            Rectangle {
-                                readonly property int lowPct: Style.groupLowestPercent(groupCard.modelData)
-                                visible: lowPct <= view.warningThreshold
-                                implicitWidth: 7
-                                implicitHeight: 7
-                                radius: 3.5
-                                color: Style.statusColor(lowPct, view.warningThreshold, view.criticalThreshold)
-                            }
-                        }
+                            // Bucket rows (5-Hour & Weekly)
+                            Repeater {
+                                model: groupBox.visibleBuckets
 
-                        // Optional included models caption
-                        QQC.Label {
-                            visible: view.showModelList && (groupCard.modelData.models_summary || "").length > 0
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 6
-                            Layout.rightMargin: 6
-                            Layout.bottomMargin: 2
-                            text: groupCard.modelData.models_summary || ""
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            font.family: Style.fontFamily
-                            font.pixelSize: Style.captionSize - 1
-                            color: view.inkColor
-                            opacity: 0.54
-                        }
+                                delegate: ColumnLayout {
+                                    id: bucketRow
+                                    required property var modelData
 
-                        // Bucket rows (5-Hour & Weekly)
-                        Repeater {
-                            model: groupCard.visibleBuckets
+                                    readonly property int pct: Number(modelData.data.percent) || 0
+                                    readonly property color barColor: Style.statusColor(pct, view.warningThreshold, view.criticalThreshold)
+                                    readonly property string resetLabel: Style.formatReset(modelData.data.reset_time, view.resetTimeFormat, view.nowMs)
+                                    readonly property var paceObj: modelData.data.pace || ({})
+                                    readonly property string paceStatus: paceObj.status || "idle"
+                                    readonly property string paceLabel: paceObj.label || ""
+                                    readonly property var historyPoints: Array.isArray(modelData.data.history) ? modelData.data.history : []
 
-                            delegate: ColumnLayout {
-                                id: bucketRow
-                                required property var modelData
-
-                                readonly property int pct: Number(modelData.data.percent) || 0
-                                readonly property color barColor: Style.statusColor(pct, view.warningThreshold, view.criticalThreshold)
-                                readonly property string resetLabel: Style.formatReset(modelData.data.reset_time, view.resetTimeFormat, view.nowMs)
-                                readonly property var paceObj: modelData.data.pace || ({})
-                                readonly property string paceStatus: paceObj.status || "idle"
-                                readonly property string paceLabel: paceObj.label || ""
-                                readonly property var historyPoints: Array.isArray(modelData.data.history) ? modelData.data.history : []
-
-                                Layout.fillWidth: true
-                                Layout.leftMargin: 6
-                                Layout.rightMargin: 6
-                                Layout.topMargin: 1
-                                Layout.bottomMargin: 2
-                                spacing: 2
-
-                                RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: view.compactWidth ? 6 : 8
+                                    Layout.topMargin: 1
+                                    Layout.bottomMargin: 2
+                                    spacing: 2
 
-                                    QQC.Label {
-                                        Layout.minimumWidth: view.compactWidth ? 42 : 52
-                                        text: bucketRow.modelData.label
-                                        font.family: Style.fontFamily
-                                        font.pixelSize: Style.bodySize
-                                        color: view.inkColor
-                                        opacity: 0.86
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: view.compactWidth ? 6 : 8
+
+                                        QQC.Label {
+                                            Layout.minimumWidth: view.compactWidth ? 42 : 52
+                                            text: bucketRow.modelData.label
+                                            font.family: Style.fontFamily
+                                            font.pixelSize: Style.bodySize
+                                            color: view.inkColor
+                                            opacity: 0.86
+                                        }
+
+                                        QuotaBar {
+                                            visible: view.showBars
+                                            Layout.fillWidth: true
+                                            implicitWidth: 24
+                                            implicitHeight: 6
+                                            percent: bucketRow.pct
+                                            fillColor: bucketRow.barColor
+                                            inkColor: view.inkColor
+                                            trackOpacity: 0.18
+                                        }
+
+                                        Item {
+                                            visible: !view.showBars
+                                            Layout.fillWidth: true
+                                        }
+
+                                        QQC.Label {
+                                            visible: view.showNumbers
+                                            Layout.minimumWidth: view.compactWidth ? 30 : 34
+                                            horizontalAlignment: Text.AlignRight
+                                            text: bucketRow.pct + "%"
+                                            font.family: Style.fontFamily
+                                            font.pixelSize: Style.bodySize
+                                            font.weight: Font.Medium
+                                            font.features: ({ "tnum": 1 })
+                                            color: bucketRow.pct <= view.warningThreshold ? bucketRow.barColor : view.inkColor
+                                            opacity: bucketRow.pct <= view.warningThreshold ? 1.0 : 0.92
+                                        }
                                     }
 
-                                    QuotaBar {
-                                        visible: view.showBars
+                                    QuotaSparkline {
+                                        visible: view.showSparkline && bucketRow.historyPoints.length >= 2
                                         Layout.fillWidth: true
-                                        implicitWidth: 24
-                                        implicitHeight: 6
-                                        percent: bucketRow.pct
-                                        fillColor: bucketRow.barColor
+                                        Layout.topMargin: 2
+                                        points: bucketRow.historyPoints
+                                        lineColor: bucketRow.barColor
                                         inkColor: view.inkColor
-                                        trackOpacity: 0.18
                                     }
 
-                                    Item {
-                                        visible: !view.showBars
+                                    RowLayout {
+                                        visible: (view.showResetTime && bucketRow.resetLabel.length > 0)
+                                            || (view.showPace && bucketRow.paceLabel.length > 0)
                                         Layout.fillWidth: true
-                                    }
+                                        spacing: 6
 
-                                    QQC.Label {
-                                        visible: view.showNumbers
-                                        Layout.minimumWidth: view.compactWidth ? 30 : 34
-                                        horizontalAlignment: Text.AlignRight
-                                        text: bucketRow.pct + "%"
-                                        font.family: Style.fontFamily
-                                        font.pixelSize: Style.bodySize
-                                        font.weight: Font.Medium
-                                        font.features: ({ "tnum": 1 })
-                                        color: bucketRow.pct <= view.warningThreshold ? bucketRow.barColor : view.inkColor
-                                        opacity: bucketRow.pct <= view.warningThreshold ? 1.0 : 0.92
-                                    }
-                                }
+                                        QQC.Label {
+                                            visible: view.showResetTime && bucketRow.resetLabel.length > 0
+                                            text: bucketRow.resetLabel
+                                            font.family: Style.fontFamily
+                                            font.pixelSize: Style.captionSize - 1
+                                            color: view.inkColor
+                                            opacity: 0.55
+                                        }
 
-                                QuotaSparkline {
-                                    visible: view.showSparkline && bucketRow.historyPoints.length >= 2
-                                    Layout.fillWidth: true
-                                    Layout.topMargin: 2
-                                    points: bucketRow.historyPoints
-                                    lineColor: bucketRow.barColor
-                                    inkColor: view.inkColor
-                                }
-
-                                RowLayout {
-                                    visible: (view.showResetTime && bucketRow.resetLabel.length > 0)
-                                        || (view.showPace && bucketRow.paceLabel.length > 0)
-                                    Layout.fillWidth: true
-                                    spacing: 6
-
-                                    QQC.Label {
-                                        visible: view.showResetTime && bucketRow.resetLabel.length > 0
-                                        text: bucketRow.resetLabel
-                                        font.family: Style.fontFamily
-                                        font.pixelSize: Style.captionSize - 1
-                                        color: view.inkColor
-                                        opacity: 0.55
-                                    }
-
-                                    QQC.Label {
-                                        visible: view.showPace && bucketRow.paceLabel.length > 0
-                                        Layout.fillWidth: true
-                                        horizontalAlignment: (view.showResetTime && bucketRow.resetLabel.length > 0) ? Text.AlignRight : Text.AlignLeft
-                                        elide: Text.ElideRight
-                                        text: bucketRow.paceLabel
-                                        font.family: Style.fontFamily
-                                        font.pixelSize: Style.captionSize - 1
-                                        font.weight: bucketRow.paceStatus === "fast" || bucketRow.paceStatus === "exhausted" ? Font.Medium : Font.Normal
-                                        color: bucketRow.paceStatus === "exhausted"
-                                            ? Style.red
-                                            : bucketRow.paceStatus === "fast"
-                                                ? Style.amber
-                                                : view.inkColor
-                                        opacity: bucketRow.paceStatus === "fast" || bucketRow.paceStatus === "exhausted" ? 0.95 : 0.55
+                                        QQC.Label {
+                                            visible: view.showPace && bucketRow.paceLabel.length > 0
+                                            Layout.fillWidth: true
+                                            horizontalAlignment: (view.showResetTime && bucketRow.resetLabel.length > 0) ? Text.AlignRight : Text.AlignLeft
+                                            elide: Text.ElideRight
+                                            text: bucketRow.paceLabel
+                                            font.family: Style.fontFamily
+                                            font.pixelSize: Style.captionSize - 1
+                                            font.weight: bucketRow.paceStatus === "fast" || bucketRow.paceStatus === "exhausted" ? Font.Medium : Font.Normal
+                                            color: bucketRow.paceStatus === "exhausted"
+                                                ? Style.red
+                                                : bucketRow.paceStatus === "fast"
+                                                    ? Style.amber
+                                                    : view.inkColor
+                                            opacity: bucketRow.paceStatus === "fast" || bucketRow.paceStatus === "exhausted" ? 0.95 : 0.55
+                                        }
                                     }
                                 }
                             }

@@ -162,5 +162,25 @@
       <label>Custom provider command outputting JSON</label>
       <default></default>
     </entry>
+    <entry name="themeAppearance" type="String">
+      <label>Widget appearance polarity (auto, dark, light)</label>
+      <default>auto</default>
+    </entry>
+    <entry name="desktopTheme" type="String">
+      <label>Desktop widget glass material style</label>
+      <default>liquid_glass</default>
+    </entry>
+    <entry name="glassCornerRadius" type="Int">
+      <label>Liquid Glass corner radius in pixels</label>
+      <default>22</default>
+    </entry>
+    <entry name="glassBlurStrength" type="Int">
+      <label>Desktop Liquid Glass backdrop blur strength (0-100)</label>
+      <default>64</default>
+    </entry>
+    <entry name="glassTintOpacity" type="Int">
+      <label>Liquid Glass tint opacity percentage</label>
+      <default>28</default>
+    </entry>
   </group>
 </kcfg>

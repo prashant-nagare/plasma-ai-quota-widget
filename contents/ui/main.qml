@@ -484,10 +484,9 @@ PlasmoidItem {
             Layout.fillHeight: true
         }
 
-        // Inline card when placed on desktop or opened via plasmawindowed
-        Rectangle {
+        // Inline macOS Tahoe Liquid Glass card when placed on desktop or opened via plasmawindowed
+        DesktopLiquidGlass {
             id: inlineSurface
-            readonly property bool lightMode: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor) === Kirigami.ColorUtils.Dark
             visible: !root.inPanel
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -495,22 +494,11 @@ PlasmoidItem {
             Layout.minimumHeight: 160
             implicitWidth: inlineView.implicitWidth + 24
             implicitHeight: inlineView.implicitHeight + 24
-            radius: 16
-            clip: true
-            color: lightMode ? Qt.rgba(0.96, 0.97, 0.99, 0.84) : Qt.rgba(0.08, 0.08, 0.10, 0.82)
-            border.width: 1
-            border.color: lightMode ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.16)
-
-            // Specular top rim highlight
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                height: 1
-                color: Qt.rgba(1, 1, 1, inlineSurface.lightMode ? 0.55 : 0.22)
-            }
+            materialStyle: Plasmoid.configuration.desktopTheme
+            appearance: Plasmoid.configuration.themeAppearance
+            cornerRadius: Plasmoid.configuration.glassCornerRadius
+            blurStrength: Plasmoid.configuration.glassBlurStrength
+            tintOpacity: Plasmoid.configuration.glassTintOpacity
 
             QuotaView {
                 id: inlineView
@@ -523,7 +511,7 @@ PlasmoidItem {
                 stale: root.stale
                 fetchedAt: root.fetchedAt
                 nowMs: root.nowMs
-                inkColor: inlineSurface.lightMode ? "#111111" : "#ffffff"
+                inkColor: inlineSurface.inkColor
                 onRefreshRequested: root.refresh()
                 onConfigureRequested: Plasmoid.internalAction("configure").trigger()
             }

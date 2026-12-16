@@ -6,6 +6,11 @@ import org.kde.kirigami as Kirigami
 KCM.SimpleKCM {
     id: page
 
+    property string cfg_themeAppearance
+    property string cfg_desktopTheme
+    property alias cfg_glassCornerRadius: cornerRadiusSpin.value
+    property alias cfg_glassBlurStrength: blurStrengthSpin.value
+    property alias cfg_glassTintOpacity: tintOpacitySpin.value
     property string cfg_glassStyle
     property alias cfg_showPopoverBars: showPopoverBarsBox.checked
     property alias cfg_showPopoverNumbers: showPopoverNumbersBox.checked
@@ -28,12 +33,58 @@ KCM.SimpleKCM {
     Kirigami.FormLayout {
         Kirigami.Separator {
             Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: i18n("Popover Display")
+            Kirigami.FormData.label: i18n("macOS Theme & Liquid Glass")
+        }
+
+        QQC.ComboBox {
+            id: appearanceCombo
+            Kirigami.FormData.label: i18n("Appearance:")
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: i18n("Follow System"), value: "auto" },
+                { text: i18n("macOS Dark"), value: "dark" },
+                { text: i18n("macOS Light"), value: "light" }
+            ]
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_themeAppearance))
+            onActivated: page.cfg_themeAppearance = currentValue
+            Connections {
+                target: page
+                function onCfg_themeAppearanceChanged() {
+                    const idx = appearanceCombo.indexOfValue(page.cfg_themeAppearance);
+                    if (idx >= 0 && appearanceCombo.currentIndex !== idx) {
+                        appearanceCombo.currentIndex = idx;
+                    }
+                }
+            }
+        }
+
+        QQC.ComboBox {
+            id: desktopThemeCombo
+            Kirigami.FormData.label: i18n("Desktop glass style:")
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: i18n("macOS Liquid Glass"), value: "liquid_glass" },
+                { text: i18n("macOS Tinted Frosted Glass"), value: "tinted_glass" },
+                { text: i18n("macOS Solid Card"), value: "solid" }
+            ]
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_desktopTheme))
+            onActivated: page.cfg_desktopTheme = currentValue
+            Connections {
+                target: page
+                function onCfg_desktopThemeChanged() {
+                    const idx = desktopThemeCombo.indexOfValue(page.cfg_desktopTheme);
+                    if (idx >= 0 && desktopThemeCombo.currentIndex !== idx) {
+                        desktopThemeCombo.currentIndex = idx;
+                    }
+                }
+            }
         }
 
         QQC.ComboBox {
             id: glassStyleCombo
-            Kirigami.FormData.label: i18n("Surface style:")
+            Kirigami.FormData.label: i18n("Popover surface:")
             textRole: "text"
             valueRole: "value"
             model: [
@@ -52,6 +103,36 @@ KCM.SimpleKCM {
                     }
                 }
             }
+        }
+
+        QQC.SpinBox {
+            id: cornerRadiusSpin
+            Kirigami.FormData.label: i18n("Corner radius (px):")
+            from: 10
+            to: 32
+        }
+
+        QQC.SpinBox {
+            id: blurStrengthSpin
+            Kirigami.FormData.label: i18n("Glass blur strength (%):")
+            enabled: page.cfg_desktopTheme !== "solid"
+            from: 0
+            to: 100
+            stepSize: 5
+        }
+
+        QQC.SpinBox {
+            id: tintOpacitySpin
+            Kirigami.FormData.label: i18n("Glass tint opacity (%):")
+            enabled: page.cfg_desktopTheme !== "solid"
+            from: 5
+            to: 90
+            stepSize: 5
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Popover Display")
         }
 
         QQC.CheckBox {
