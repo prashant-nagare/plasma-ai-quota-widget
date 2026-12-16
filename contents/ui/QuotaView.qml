@@ -96,8 +96,13 @@ ColumnLayout {
 
         QQC.AbstractButton {
             id: refreshBtn
-            implicitWidth: refreshContent.implicitWidth + 14
-            implicitHeight: 24
+            padding: 0
+            leftPadding: view.compactWidth ? 6 : 12
+            rightPadding: view.compactWidth ? 6 : 12
+            topPadding: 4
+            bottomPadding: 4
+            implicitWidth: Math.ceil(refreshContent.implicitWidth) + leftPadding + rightPadding
+            implicitHeight: 26
             enabled: !view.loading
             Accessible.name: i18n("Refresh Now")
             onClicked: view.refreshRequested()
@@ -115,8 +120,7 @@ ColumnLayout {
 
             contentItem: RowLayout {
                 id: refreshContent
-                anchors.centerIn: parent
-                spacing: 5
+                spacing: 6
 
                 Kirigami.Icon {
                     id: refreshIcon
@@ -150,8 +154,9 @@ ColumnLayout {
 
         QQC.AbstractButton {
             id: settingsBtn
-            implicitWidth: 24
-            implicitHeight: 24
+            padding: 0
+            implicitWidth: 26
+            implicitHeight: 26
             Accessible.name: i18n("Quota Settings")
             onClicked: view.configureRequested()
             QQC.ToolTip.visible: hovered
@@ -166,14 +171,16 @@ ColumnLayout {
                         : Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.08)
             }
 
-            contentItem: Kirigami.Icon {
-                anchors.centerIn: parent
-                implicitWidth: 14
-                implicitHeight: 14
-                source: "configure"
-                isMask: true
-                color: view.inkColor
-                opacity: 0.9
+            contentItem: Item {
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    implicitWidth: 14
+                    implicitHeight: 14
+                    source: "configure"
+                    isMask: true
+                    color: view.inkColor
+                    opacity: 0.9
+                }
             }
         }
     }
