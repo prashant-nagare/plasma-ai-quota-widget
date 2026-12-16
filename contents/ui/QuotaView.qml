@@ -39,6 +39,16 @@ ColumnLayout {
     Layout.preferredWidth: desktopMode ? -1 : Math.max(260, Math.min(460, Plasmoid.configuration.popoverWidth))
     spacing: 4
 
+    HoverHandler {
+        id: widgetHover
+    }
+
+    Timer {
+        id: scrollActivityTimer
+        interval: 1000
+        repeat: false
+    }
+
     // Header
     RowLayout {
         Layout.fillWidth: true
@@ -225,9 +235,37 @@ ColumnLayout {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height + 1
+        onContentYChanged: {
+            if (interactive) {
+                scrollActivityTimer.restart();
+            }
+        }
 
         QQC.ScrollBar.vertical: QQC.ScrollBar {
-            policy: scrollArea.contentHeight > scrollArea.height + 1 ? QQC.ScrollBar.AsNeeded : QQC.ScrollBar.AlwaysOff
+            id: vScroll
+            readonly property bool showBar: scrollArea.interactive
+                && (widgetHover.hovered || scrollArea.moving || vScroll.hovered || vScroll.pressed || scrollActivityTimer.running)
+
+            policy: scrollArea.interactive ? QQC.ScrollBar.AsNeeded : QQC.ScrollBar.AlwaysOff
+            implicitWidth: 6
+            padding: 1
+            opacity: showBar ? 1.0 : 0.0
+            visible: opacity > 0.01
+            background: null
+
+            contentItem: Rectangle {
+                implicitWidth: 4
+                radius: 2
+                color: view.inkColor
+                opacity: vScroll.pressed ? 0.52 : vScroll.hovered ? 0.42 : 0.28
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 220
+                    easing.type: Easing.InOutQuad
+                }
+            }
         }
 
         ColumnLayout {
