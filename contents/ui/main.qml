@@ -170,11 +170,14 @@ PlasmoidItem {
         readonly property int padRight: Math.max(0, Plasmoid.configuration.panelPaddingRight)
         readonly property int innerPad: Math.max(2, Plasmoid.configuration.panelInnerPadding)
 
-        Layout.minimumWidth: root.inPanel ? implicitWidth : 0
-        Layout.preferredWidth: implicitWidth
+        Layout.minimumWidth: root.inPanel ? implicitWidth : 220
+        Layout.minimumHeight: root.inPanel ? implicitHeight : 160
+        Layout.preferredWidth: root.inPanel ? implicitWidth : (Math.max(260, Math.min(460, Plasmoid.configuration.popoverWidth)) + 24)
+        Layout.preferredHeight: root.inPanel ? implicitHeight : (inlineView.implicitHeight + 24)
         Layout.maximumWidth: root.inPanel ? implicitWidth : Number.POSITIVE_INFINITY
-        Layout.fillWidth: false
-        Layout.fillHeight: root.inPanel
+        Layout.maximumHeight: root.inPanel ? implicitHeight : Number.POSITIVE_INFINITY
+        Layout.fillWidth: !root.inPanel
+        Layout.fillHeight: true
 
         // Outer padding before widget
         Item {
@@ -484,28 +487,43 @@ PlasmoidItem {
         // Inline card when placed on desktop or opened via plasmawindowed
         Rectangle {
             id: inlineSurface
+            readonly property bool lightMode: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor) === Kirigami.ColorUtils.Dark
             visible: !root.inPanel
-            Layout.alignment: Qt.AlignCenter
-            Layout.preferredWidth: implicitWidth
-            Layout.preferredHeight: implicitHeight
-            implicitWidth: inlineView.implicitWidth + 28
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumWidth: 220
+            Layout.minimumHeight: 160
+            implicitWidth: inlineView.implicitWidth + 24
             implicitHeight: inlineView.implicitHeight + 24
             radius: 16
-            color: Qt.rgba(0.08, 0.08, 0.10, 0.82)
+            clip: true
+            color: lightMode ? Qt.rgba(0.96, 0.97, 0.99, 0.84) : Qt.rgba(0.08, 0.08, 0.10, 0.82)
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.16)
+            border.color: lightMode ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.16)
+
+            // Specular top rim highlight
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                height: 1
+                color: Qt.rgba(1, 1, 1, inlineSurface.lightMode ? 0.55 : 0.22)
+            }
 
             QuotaView {
                 id: inlineView
                 anchors.fill: parent
-                anchors.margins: 12
+                anchors.margins: inlineSurface.width < 260 ? 8 : 12
+                desktopMode: true
                 groups: root.groups
                 loading: root.loading
                 errorText: root.errorText
                 stale: root.stale
                 fetchedAt: root.fetchedAt
                 nowMs: root.nowMs
-                inkColor: "white"
+                inkColor: inlineSurface.lightMode ? "#111111" : "#ffffff"
                 onRefreshRequested: root.refresh()
                 onConfigureRequested: Plasmoid.internalAction("configure").trigger()
             }
