@@ -22,7 +22,6 @@ ColumnLayout {
     signal configureRequested()
 
     readonly property bool compactWidth: desktopMode && width > 0 && width < 265
-    readonly property bool compactHeight: desktopMode && height > 0 && height < 230
     readonly property int gridColumns: (desktopMode && width >= 500 && groups.length > 1) ? 2 : 1
 
     readonly property int warningThreshold: Plasmoid.configuration.warningThreshold
@@ -47,7 +46,7 @@ ColumnLayout {
         Layout.rightMargin: 4
         Layout.topMargin: 2
         Layout.bottomMargin: 4
-        spacing: 8
+        spacing: 6
 
         QuotaGlyph {
             iconStyle: Plasmoid.configuration.iconStyle
@@ -61,6 +60,8 @@ ColumnLayout {
             spacing: 1
 
             QQC.Label {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
                 text: i18n("AI Quota")
                 font.family: Style.fontFamily
                 font.pixelSize: Style.titleSize
@@ -93,40 +94,86 @@ ColumnLayout {
             }
         }
 
-        QQC.ToolButton {
+        QQC.AbstractButton {
             id: refreshBtn
-            implicitWidth: 26
-            implicitHeight: 26
+            implicitWidth: refreshContent.implicitWidth + 14
+            implicitHeight: 24
             enabled: !view.loading
-            Accessible.name: i18n("Refresh Quota")
+            Accessible.name: i18n("Refresh Now")
             onClicked: view.refreshRequested()
+            QQC.ToolTip.visible: hovered && view.compactWidth
+            QQC.ToolTip.text: i18n("Refresh Now")
 
             background: Rectangle {
                 radius: height / 2
                 color: refreshBtn.down
-                    ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.22)
+                    ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.24)
                     : refreshBtn.hovered
-                        ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.13)
-                        : "transparent"
+                        ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.15)
+                        : Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.08)
+            }
+
+            contentItem: RowLayout {
+                id: refreshContent
+                anchors.centerIn: parent
+                spacing: 5
+
+                Kirigami.Icon {
+                    id: refreshIcon
+                    implicitWidth: 13
+                    implicitHeight: 13
+                    source: "view-refresh"
+                    isMask: true
+                    color: view.inkColor
+                    opacity: refreshBtn.enabled ? 0.9 : 0.6
+
+                    RotationAnimator on rotation {
+                        from: 0
+                        to: 360
+                        duration: 900
+                        loops: Animation.Infinite
+                        running: view.loading
+                    }
+                }
+
+                QQC.Label {
+                    visible: !view.compactWidth
+                    text: view.loading ? i18n("Refreshing…") : i18n("Refresh Now")
+                    font.family: Style.fontFamily
+                    font.pixelSize: Style.captionSize
+                    font.weight: Font.Medium
+                    color: view.inkColor
+                    opacity: refreshBtn.enabled ? 0.92 : 0.6
+                }
+            }
+        }
+
+        QQC.AbstractButton {
+            id: settingsBtn
+            implicitWidth: 24
+            implicitHeight: 24
+            Accessible.name: i18n("Quota Settings")
+            onClicked: view.configureRequested()
+            QQC.ToolTip.visible: hovered
+            QQC.ToolTip.text: i18n("Quota Settings…")
+
+            background: Rectangle {
+                radius: height / 2
+                color: settingsBtn.down
+                    ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.24)
+                    : settingsBtn.hovered
+                        ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.15)
+                        : Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.08)
             }
 
             contentItem: Kirigami.Icon {
-                id: refreshIcon
                 anchors.centerIn: parent
-                implicitWidth: 15
-                implicitHeight: 15
-                source: "view-refresh"
+                implicitWidth: 14
+                implicitHeight: 14
+                source: "configure"
                 isMask: true
                 color: view.inkColor
-                opacity: refreshBtn.enabled ? 0.9 : 0.6
-
-                RotationAnimator on rotation {
-                    from: 0
-                    to: 360
-                    duration: 900
-                    loops: Animation.Infinite
-                    running: view.loading
-                }
+                opacity: 0.9
             }
         }
     }
@@ -439,110 +486,4 @@ ColumnLayout {
         }
     }
 
-    // Footer divider
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.leftMargin: 6
-        Layout.rightMargin: 6
-        Layout.topMargin: 4
-        Layout.bottomMargin: 2
-        implicitHeight: 1
-        color: view.inkColor
-        opacity: 0.13
-    }
-
-    // Footer actions (side-by-side when desktop widget is short)
-    GridLayout {
-        Layout.fillWidth: true
-        columns: view.compactHeight ? 2 : 1
-        columnSpacing: 4
-        rowSpacing: 2
-
-        // Footer action: Refresh Now
-        QQC.AbstractButton {
-            id: refreshAction
-            Layout.fillWidth: true
-            implicitHeight: 28
-            enabled: !view.loading
-            onClicked: view.refreshRequested()
-
-            background: Rectangle {
-                radius: 7
-                color: refreshAction.down
-                    ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.22)
-                    : refreshAction.hovered
-                        ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.12)
-                        : "transparent"
-            }
-
-            contentItem: RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 8
-                anchors.rightMargin: 8
-                spacing: 8
-
-                Kirigami.Icon {
-                    implicitWidth: 14
-                    implicitHeight: 14
-                    source: "view-refresh"
-                    isMask: true
-                    color: view.inkColor
-                    opacity: 0.85
-                }
-
-                QQC.Label {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: view.loading ? i18n("Refreshing Quota…") : i18n("Refresh Now")
-                    font.family: Style.fontFamily
-                    font.pixelSize: Style.bodySize
-                    color: view.inkColor
-                    opacity: refreshAction.enabled ? 0.94 : 0.55
-                }
-            }
-        }
-
-        // Footer action: Quota Settings…
-        QQC.AbstractButton {
-            id: settingsAction
-            Layout.fillWidth: true
-            implicitHeight: 28
-            onClicked: view.configureRequested()
-
-            background: Rectangle {
-                radius: 7
-                color: settingsAction.down
-                    ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.22)
-                    : settingsAction.hovered
-                        ? Qt.rgba(view.inkColor.r, view.inkColor.g, view.inkColor.b, 0.12)
-                        : "transparent"
-            }
-
-            contentItem: RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 8
-                anchors.rightMargin: 8
-                spacing: 8
-
-                Kirigami.Icon {
-                    implicitWidth: 14
-                    implicitHeight: 14
-                    source: "configure"
-                    isMask: true
-                    color: view.inkColor
-                    opacity: 0.85
-                }
-
-                QQC.Label {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: i18n("Quota Settings…")
-                    font.family: Style.fontFamily
-                    font.pixelSize: Style.bodySize
-                    color: view.inkColor
-                    opacity: 0.94
-                }
-            }
-        }
-    }
 }
